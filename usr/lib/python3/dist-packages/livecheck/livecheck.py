@@ -16,6 +16,7 @@ import select
 import subprocess
 import re
 import functools
+import html
 import time
 
 from pathlib import Path
@@ -547,6 +548,7 @@ class LiveTextWindow(QDialog):
 
         self.setWindowTitle("Livecheck")
         self.ok_button.setText("OK")
+        self.text.setTextFormat(Qt.TextFormat.RichText)
         self.text.setOpenExternalLinks(True)
         self.text.setTextInteractionFlags(
             Qt.TextInteractionFlag.LinksAccessibleByMouse
@@ -875,7 +877,7 @@ class TrayUi(QObject):
             case "error-live-mode":
                 self.active_text = error_live_mode_text_gui.replace(
                     "XXX_SCRIPT_OUTPUT_XXX",
-                    live_check_str_one,
+                    html.escape(live_check_str_one),
                 ).replace(
                     "XXX_EXIT_CODE_XXX",
                     live_check_str_two,
@@ -885,7 +887,7 @@ class TrayUi(QObject):
             case "error-get-writable-fs-lists":
                 self.active_text = error_gwfl_text_gui.replace(
                     "XXX_SCRIPT_OUTPUT_XXX",
-                    live_check_str_one,
+                    html.escape(live_check_str_one),
                 ).replace(
                     "XXX_EXIT_CODE_XXX",
                     live_check_str_two,
@@ -896,7 +898,7 @@ class TrayUi(QObject):
                 self.active_text = (
                     error_live_mode_invalid_output_text_gui.replace(
                         "XXX_SCRIPT_OUTPUT_XXX",
-                        live_check_str_one,
+                        html.escape(live_check_str_one),
                     )
                 )
                 self.tray_icon.setToolTip(error_live_state_tooltip)
@@ -904,7 +906,7 @@ class TrayUi(QObject):
             case "error-get-writable-fs-lists-invalid-output":
                 self.active_text = error_gwfl_invalid_output_text_gui.replace(
                     "XXX_SCRIPT_OUTPUT_XXX",
-                    live_check_str_one,
+                    html.escape(live_check_str_one),
                 )
                 self.tray_icon.setToolTip(error_live_state_tooltip)
                 self.tray_icon.setIcon(QIcon(icon_base_path + error_icon))
@@ -1119,9 +1121,9 @@ class MountChecker(QObject):
                     danger_fs_str = danger_fs_str.strip("\n")
                 else:
                     for safe_fs in writable_fs_list_data[1]:
-                        safe_fs_str += f"<li>{safe_fs}</li>"
+                        safe_fs_str += f"<li>{html.escape(safe_fs)}</li>"
                     for danger_fs in writable_fs_list_data[2]:
-                        danger_fs_str += f"<li>{danger_fs}</li>"
+                        danger_fs_str += f"<li>{html.escape(danger_fs)}</li>"
                     if safe_fs_str == "":
                         safe_fs_str = "<li>none</li>"
                     if danger_fs_str == "":
