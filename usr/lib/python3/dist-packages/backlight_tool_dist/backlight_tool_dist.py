@@ -191,7 +191,7 @@ class BacklightToolWindow(QDialog):
                 "Please report this bug!<br>"
                 "<br>"
                 "Error details:<br>"
-                f"<pre>{traceback.format_exc()}</pre>"
+                f"<pre>{html.escape(traceback.format_exc())}</pre>"
             )
             error_window.exec()
             sys.exit(1)
