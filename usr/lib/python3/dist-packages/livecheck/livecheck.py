@@ -518,6 +518,19 @@ error_live_state_tooltip: str = """ERROR: The system's live state cannot be \
 determined. Click on the icon for more information."""
 
 
+def fill_text(template: str, values: dict[str, str]) -> str:
+    """
+    Replaces all placeholders in one pass. A mount name can contain the text
+    of a placeholder, so inserted values must not be searched again.
+    """
+
+    return re.sub(
+        "|".join(map(re.escape, values)),
+        lambda match: values[match.group()],
+        template,
+    )
+
+
 # pylint: disable=too-few-public-methods
 class LiveTextWindow(QDialog):
     """
@@ -820,14 +833,12 @@ class TrayUi(QObject):
                     QIcon(icon_base_path + semi_persistent_safe_mode_icon)
                 )
             case "iso-live-semi-persistent-unsafe":
-                self.active_text = (
-                    iso_semi_persistent_danger_mode_text_gui.replace(
-                        "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX",
-                        live_check_str_one,
-                    ).replace(
-                        "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX",
-                        live_check_str_two,
-                    )
+                self.active_text = fill_text(
+                    iso_semi_persistent_danger_mode_text_gui,
+                    {
+                        "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX": live_check_str_one,
+                        "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX": live_check_str_two,
+                    },
                 )
                 self.tray_icon.setToolTip(
                     iso_semi_persistent_danger_mode_tooltip
@@ -855,12 +866,12 @@ class TrayUi(QObject):
                     QIcon(icon_base_path + semi_persistent_safe_mode_icon)
                 )
             case "grub-live-semi-persistent-unsafe":
-                self.active_text = semi_persistent_danger_mode_text_gui.replace(
-                    "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX",
-                    live_check_str_one,
-                ).replace(
-                    "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX",
-                    live_check_str_two,
+                self.active_text = fill_text(
+                    semi_persistent_danger_mode_text_gui,
+                    {
+                        "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX": live_check_str_one,
+                        "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX": live_check_str_two,
+                    },
                 )
                 self.tray_icon.setToolTip(semi_persistent_danger_mode_tooltip)
                 self.tray_icon.setIcon(
@@ -879,22 +890,26 @@ class TrayUi(QObject):
                     QIcon(icon_base_path + persistent_mode_icon)
                 )
             case "error-live-mode":
-                self.active_text = error_live_mode_text_gui.replace(
-                    "XXX_SCRIPT_OUTPUT_XXX",
-                    html.escape(live_check_str_one),
-                ).replace(
-                    "XXX_EXIT_CODE_XXX",
-                    live_check_str_two,
+                self.active_text = fill_text(
+                    error_live_mode_text_gui,
+                    {
+                        "XXX_SCRIPT_OUTPUT_XXX": html.escape(
+                            live_check_str_one
+                        ),
+                        "XXX_EXIT_CODE_XXX": live_check_str_two,
+                    },
                 )
                 self.tray_icon.setToolTip(error_live_state_tooltip)
                 self.tray_icon.setIcon(QIcon(icon_base_path + error_icon))
             case "error-get-writable-fs-lists":
-                self.active_text = error_gwfl_text_gui.replace(
-                    "XXX_SCRIPT_OUTPUT_XXX",
-                    html.escape(live_check_str_one),
-                ).replace(
-                    "XXX_EXIT_CODE_XXX",
-                    live_check_str_two,
+                self.active_text = fill_text(
+                    error_gwfl_text_gui,
+                    {
+                        "XXX_SCRIPT_OUTPUT_XXX": html.escape(
+                            live_check_str_one
+                        ),
+                        "XXX_EXIT_CODE_XXX": live_check_str_two,
+                    },
                 )
                 self.tray_icon.setToolTip(error_live_state_tooltip)
                 self.tray_icon.setIcon(QIcon(icon_base_path + error_icon))
@@ -1273,12 +1288,16 @@ def main_cli() -> NoReturn:
             )
         case "iso-live-semi-persistent-unsafe":
             print(
-                iso_semi_persistent_danger_mode_text_cli.replace(
-                    "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX",
-                    stdisplay(live_check_str_one, sgr=-1),
-                ).replace(
-                    "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX",
-                    stdisplay(live_check_str_two, sgr=-1),
+                fill_text(
+                    iso_semi_persistent_danger_mode_text_cli,
+                    {
+                        "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX": stdisplay(
+                            live_check_str_one, sgr=-1
+                        ),
+                        "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX": stdisplay(
+                            live_check_str_two, sgr=-1
+                        ),
+                    },
                 )
             )
         case "grub-live":
@@ -1294,12 +1313,16 @@ def main_cli() -> NoReturn:
             )
         case "grub-live-semi-persistent-unsafe":
             print(
-                semi_persistent_danger_mode_text_cli.replace(
-                    "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX",
-                    stdisplay(live_check_str_one, sgr=-1),
-                ).replace(
-                    "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX",
-                    stdisplay(live_check_str_two, sgr=-1),
+                fill_text(
+                    semi_persistent_danger_mode_text_cli,
+                    {
+                        "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX": stdisplay(
+                            live_check_str_one, sgr=-1
+                        ),
+                        "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX": stdisplay(
+                            live_check_str_two, sgr=-1
+                        ),
+                    },
                 )
             )
         case "installing-distribution":
@@ -1308,22 +1331,30 @@ def main_cli() -> NoReturn:
             print(persistent_mode_text_cli)
         case "error-live-mode":
             print(
-                error_live_mode_text_cli.replace(
-                    "XXX_SCRIPT_OUTPUT_XXX",
-                    stdisplay(live_check_str_one, sgr=-1),
-                ).replace(
-                    "XXX_EXIT_CODE_XXX",
-                    stdisplay(live_check_str_two, sgr=-1),
+                fill_text(
+                    error_live_mode_text_cli,
+                    {
+                        "XXX_SCRIPT_OUTPUT_XXX": stdisplay(
+                            live_check_str_one, sgr=-1
+                        ),
+                        "XXX_EXIT_CODE_XXX": stdisplay(
+                            live_check_str_two, sgr=-1
+                        ),
+                    },
                 )
             )
         case "error-get-writable-fs-lists":
             print(
-                error_gwfl_text_cli.replace(
-                    "XXX_SCRIPT_OUTPUT_XXX",
-                    stdisplay(live_check_str_one, sgr=-1),
-                ).replace(
-                    "XXX_EXIT_CODE_XXX",
-                    stdisplay(live_check_str_two, sgr=-1),
+                fill_text(
+                    error_gwfl_text_cli,
+                    {
+                        "XXX_SCRIPT_OUTPUT_XXX": stdisplay(
+                            live_check_str_one, sgr=-1
+                        ),
+                        "XXX_EXIT_CODE_XXX": stdisplay(
+                            live_check_str_two, sgr=-1
+                        ),
+                    },
                 )
             )
         case "error-live-mode-invalid-output":
