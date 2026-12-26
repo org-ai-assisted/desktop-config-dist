@@ -57,6 +57,7 @@ from PyQt6.QtDBus import (
 from term_colors.term_colors import TermColors
 
 from guimessages.check_display import exit_if_no_gui
+from stdisplay.stdisplay import stdisplay
 
 colors = TermColors()
 
@@ -775,13 +776,16 @@ class TrayUi(QObject):
         """
 
         print("INFO: Mount state updated.", file=sys.stderr)
-        print(f"INFO: live_mode_str: '{live_mode_str}'", file=sys.stderr)
         print(
-            f"INFO: live_check_str_one: '{live_check_str_one}'",
+            f"INFO: live_mode_str: '{stdisplay(live_mode_str)}'",
             file=sys.stderr,
         )
         print(
-            f"INFO: live_check_str_two: '{live_check_str_two}'",
+            f"INFO: live_check_str_one: '{stdisplay(live_check_str_one)}'",
+            file=sys.stderr,
+        )
+        print(
+            f"INFO: live_check_str_two: '{stdisplay(live_check_str_two)}'",
             file=sys.stderr,
         )
 
@@ -1014,20 +1018,15 @@ class MountChecker(QObject):
         unsafe_writable_fs_list.extend(
             [x for x in writable_fs_lists_str_list[1].split(" ") if x != ""]
         )
-        decode_re: Pattern[str] = re.compile(r"\\\d+")
+        ## The kernel writes special characters as exactly three octal digits.
+        decode_re: Pattern[str] = re.compile(r"\\([0-7]{3})")
         for wfl_idx, writable_fs_list in enumerate(
             (safe_writable_fs_list, unsafe_writable_fs_list)
         ):
             for wf_idx, writable_fs in enumerate(writable_fs_list):
-                octal_escape_list: list[str] = decode_re.findall(writable_fs)
-                for octal_escape in octal_escape_list:
-                    octal_str: str = octal_escape.strip("\\")
-                    try:
-                        octal_int: int = int(octal_str, 8)
-                    except ValueError:
-                        continue
-                    real_char: str = chr(octal_int)
-                    writable_fs = writable_fs.replace(octal_escape, real_char)
+                writable_fs = decode_re.sub(
+                    lambda match: chr(int(match.group(1), 8)), writable_fs
+                )
                 if wfl_idx == 0:
                     safe_writable_fs_list[wf_idx] = writable_fs
                 elif wfl_idx == 1:
@@ -1268,17 +1267,17 @@ def main_cli() -> NoReturn:
             print(
                 iso_semi_persistent_safe_mode_text_cli.replace(
                     "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX",
-                    live_check_str_one,
+                    stdisplay(live_check_str_one),
                 )
             )
         case "iso-live-semi-persistent-unsafe":
             print(
                 iso_semi_persistent_danger_mode_text_cli.replace(
                     "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX",
-                    live_check_str_one,
+                    stdisplay(live_check_str_one),
                 ).replace(
                     "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX",
-                    live_check_str_two,
+                    stdisplay(live_check_str_two),
                 )
             )
         case "grub-live":
@@ -1289,17 +1288,17 @@ def main_cli() -> NoReturn:
             print(
                 semi_persistent_safe_mode_text_cli.replace(
                     "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX",
-                    live_check_str_one,
+                    stdisplay(live_check_str_one),
                 )
             )
         case "grub-live-semi-persistent-unsafe":
             print(
                 semi_persistent_danger_mode_text_cli.replace(
                     "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX",
-                    live_check_str_one,
+                    stdisplay(live_check_str_one),
                 ).replace(
                     "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX",
-                    live_check_str_two,
+                    stdisplay(live_check_str_two),
                 )
             )
         case "installing-distribution":
@@ -1310,34 +1309,34 @@ def main_cli() -> NoReturn:
             print(
                 error_live_mode_text_cli.replace(
                     "XXX_SCRIPT_OUTPUT_XXX",
-                    live_check_str_one,
+                    stdisplay(live_check_str_one),
                 ).replace(
                     "XXX_EXIT_CODE_XXX",
-                    live_check_str_two,
+                    stdisplay(live_check_str_two),
                 )
             )
         case "error-get-writable-fs-lists":
             print(
                 error_gwfl_text_cli.replace(
                     "XXX_SCRIPT_OUTPUT_XXX",
-                    live_check_str_one,
+                    stdisplay(live_check_str_one),
                 ).replace(
                     "XXX_EXIT_CODE_XXX",
-                    live_check_str_two,
+                    stdisplay(live_check_str_two),
                 )
             )
         case "error-live-mode-invalid-output":
             print(
                 error_live_mode_invalid_output_text_cli.replace(
                     "XXX_SCRIPT_OUTPUT_XXX",
-                    live_check_str_one,
+                    stdisplay(live_check_str_one),
                 )
             )
         case "error-get-writable-fs-lists-invalid-output":
             print(
                 error_gwfl_invalid_output_text_cli.replace(
                     "XXX_SCRIPT_OUTPUT_XXX",
-                    live_check_str_one,
+                    stdisplay(live_check_str_one),
                 )
             )
 

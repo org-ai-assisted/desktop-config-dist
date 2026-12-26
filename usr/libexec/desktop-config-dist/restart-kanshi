@@ -20,7 +20,7 @@ source "${HELPER_SCRIPTS_PATH:-}"/usr/libexec/helper-scripts/boot-session-detect
 TITLE='Apply display configuration (restart kanshi)'
 MSG=''
 
-if [ -z "${HOME}" ]; then
+if [ -z "${HOME:-}" ]; then
   MSG="<p>The <code>\$HOME</code> environment variable is not set!</p>"
   "${MSGCOLLECTOR_PATH:-}"/usr/libexec/msgcollector/generic_gui_message.py error "${TITLE}" "${MSG}" '' ok
   exit 1
