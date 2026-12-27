@@ -20,7 +20,7 @@ import html
 import time
 
 from pathlib import Path
-from typing import Tuple, Pattern, TextIO, NoReturn, Any
+from typing import Tuple, Pattern, NoReturn, Any
 from types import FrameType
 
 from PyQt6.QtCore import (
