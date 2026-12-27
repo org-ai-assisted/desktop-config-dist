@@ -9,6 +9,11 @@ set -o pipefail
 set -o errtrace
 shopt -s inherit_errexit
 shopt -s shift_verbose
+export LC_ALL=C
 
+## wlgreet asks for a pointer unconditionally, and the compositor disconnects it
+## if the seat never had one (no mouse attached). A short-lived virtual pointer
+## is enough.
+wlrctl pointer move 0 0 >/dev/null 2>/dev/null || true
 /usr/sbin/wlgreet >/dev/null 2>/dev/null || true
 labwc --exit >/dev/null 2>/dev/null
