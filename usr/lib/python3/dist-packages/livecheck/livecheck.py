@@ -16,10 +16,11 @@ import select
 import subprocess
 import re
 import functools
+import html
 import time
 
 from pathlib import Path
-from typing import Tuple, Pattern, TextIO, NoReturn, Any
+from typing import Tuple, Pattern, NoReturn, Any
 from types import FrameType
 
 from PyQt6.QtCore import (
@@ -56,8 +57,21 @@ from PyQt6.QtDBus import (
 from term_colors.term_colors import TermColors
 
 from guimessages.check_display import exit_if_no_gui
+from stdisplay.stdisplay import stdisplay
 
 colors = TermColors()
+
+
+def terminal_text(text: str) -> str:
+    """
+    Makes text safe for a terminal. Non-ASCII characters are shown as escapes,
+    so that different names stay different.
+    """
+
+    return stdisplay(
+        text.encode("ascii", "backslashreplace").decode("ascii"), sgr=-1
+    )
+
 
 installer_monitor_dir: Path = Path("/var/lib/desktop-config-dist/livecheck")
 installer_monitor_file: Path = Path(
@@ -89,14 +103,14 @@ text_header_cli: str = (
 )
 
 ## No need for a loading_text_gui variant for CLI
-loading_text_gui: str = f"""{text_header_gui}<br/>
-<br/>
+loading_text_gui: str = f"""{text_header_gui}<br>
+<br>
 Livecheck is still loading information about the system's persistence \
 state."""
 
-iso_live_mode_text_gui: str = f"""{text_header_gui}<br/>
-<br/>
-<b>Live Mode Active:</b> <b>Yes</b> (ISO Live)<br/>
+iso_live_mode_text_gui: str = f"""{text_header_gui}<br>
+<br>
+<b>Live Mode Active:</b> <b>Yes</b> (ISO Live)<br>
 <b>Persistent Mode Active:</b> No
 <ul>
   <li>No changes will be made to disk.</li>
@@ -104,8 +118,8 @@ iso_live_mode_text_gui: str = f"""{text_header_gui}<br/>
 </ul>
 <a href="{kicksecure_wiki_homepage}/wiki/Live_Mode">\
 {kicksecure_wiki_homepage}/wiki/Live_Mode</a>
-<br/><u>This message can be safely ignored if only using this ISO to install \
-to the hard drive.</u><br/>"""
+<br><u>This message can be safely ignored if only using this ISO to install \
+to the hard drive.</u><br>"""
 
 iso_live_mode_text_cli: str = f"""{text_header_cli}
 
@@ -121,9 +135,9 @@ iso_live_mode_text_cli: str = f"""{text_header_cli}
 This message can be safely ignored if only using this ISO to install to the
 hard drive.{colors.reset}"""
 
-iso_semi_persistent_safe_mode_text_gui: str = f"""{text_header_gui}<br/>
-<br/>
-<b>Live Mode Active:</b> <b>Yes</b> (ISO Live semi-persistent)<br/>
+iso_semi_persistent_safe_mode_text_gui: str = f"""{text_header_gui}<br>
+<br>
+<b>Live Mode Active:</b> <b>Yes</b> (ISO Live semi-persistent)<br>
 <b>Persistent Mode Active:</b> <b>Yes</b> (removable media is mounted)
 <ul>
   <li>Changes to the system will be lost after a reboot. Changes to \
@@ -138,8 +152,8 @@ mounted to them:
 </ul>
 <a href="{kicksecure_wiki_homepage}/wiki/Live_Mode">\
 {kicksecure_wiki_homepage}/wiki/Live_Mode</a>
-<br/><u>This message can be safely ignored if only using this ISO to install \
-to the hard drive.</u><br/>"""
+<br><u>This message can be safely ignored if only using this ISO to install \
+to the hard drive.</u><br>"""
 
 iso_semi_persistent_safe_mode_text_cli: str = f"""{text_header_cli}
 
@@ -161,9 +175,9 @@ XXX_SAFE_WRITABLE_FILESYSTEMS_XXX
 This message can be safely ignored if only using this ISO to install to the
 hard drive.{colors.reset}"""
 
-iso_semi_persistent_danger_mode_text_gui: str = f"""{text_header_gui}<br/>
-<br/>
-<b>Live Mode Active:</b> <b>Yes</b> (ISO Live semi-persistent)<br/>
+iso_semi_persistent_danger_mode_text_gui: str = f"""{text_header_gui}<br>
+<br>
+<b>Live Mode Active:</b> <b>Yes</b> (ISO Live semi-persistent)<br>
 <b>Persistent Mode Active:</b> <b>Yes</b> (writable filesystems are mounted)
 <ul>
   <li>Changes to the system should be lost after a reboot, but this is not \
@@ -186,8 +200,8 @@ changes made will not persist through a reboot.</li>
 </ul>
 <a href="{kicksecure_wiki_homepage}/wiki/Live_Mode">\
 {kicksecure_wiki_homepage}/wiki/Live_Mode</a>
-<br/><u>This message can be safely ignored if only using this ISO to install \
-to the hard drive.</u><br/>"""
+<br><u>This message can be safely ignored if only using this ISO to install \
+to the hard drive.</u><br>"""
 
 iso_semi_persistent_danger_mode_text_cli: str = f"""{text_header_cli}
 
@@ -213,9 +227,9 @@ XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX
 This message can be safely ignored if only using this ISO to install to the
 hard drive.{colors.reset}"""
 
-live_mode_text_gui: str = f"""{text_header_gui}<br/>
-<br/>
-<b>Live Mode Active:</b> <b>Yes</b> (grub-live)<br/>
+live_mode_text_gui: str = f"""{text_header_gui}<br>
+<br>
+<b>Live Mode Active:</b> <b>Yes</b> (grub-live)<br>
 <b>Persistent Mode Active:</b> No
 <ul>
   <li>No changes will be made to disk.</li>
@@ -234,9 +248,9 @@ live_mode_text_cli: str = f"""{text_header_cli}
 
 {kicksecure_wiki_homepage}/wiki/Live_Mode"""
 
-read_only_mode_text_gui: str = f"""{text_header_gui}<br/>
-<br/>
-<b>Live Mode Active:</b> <b>Yes</b> (grub-live read-only)<br/>
+read_only_mode_text_gui: str = f"""{text_header_gui}<br>
+<br>
+<b>Live Mode Active:</b> <b>Yes</b> (grub-live read-only)<br>
 <b>Persistent Mode Active:</b> No
 <ul>
   <li>No changes will be made to disk.</li>
@@ -259,9 +273,9 @@ read_only_mode_text_cli: str = f"""{text_header_cli}
 
 {kicksecure_wiki_homepage}/wiki/Live_Mode"""
 
-semi_persistent_safe_mode_text_gui: str = f"""{text_header_gui}<br/>
-<br/>
-<b>Live Mode Active:</b> <b>Yes</b> (grub-live semi-persistent)<br/>
+semi_persistent_safe_mode_text_gui: str = f"""{text_header_gui}<br>
+<br>
+<b>Live Mode Active:</b> <b>Yes</b> (grub-live semi-persistent)<br>
 <b>Persistent Mode Active:</b> <b>Yes</b> (removable media is mounted)
 <ul>
   <li>Changes to the system will be lost after a reboot. Changes to \
@@ -292,9 +306,9 @@ XXX_SAFE_WRITABLE_FILESYSTEMS_XXX
 
 {kicksecure_wiki_homepage}/wiki/Live_Mode"""
 
-semi_persistent_danger_mode_text_gui: str = f"""{text_header_gui}<br/>
-<br/>
-<b>Live Mode Active:</b> <b>Yes</b> (grub-live semi-persistent)<br/>
+semi_persistent_danger_mode_text_gui: str = f"""{text_header_gui}<br>
+<br>
+<b>Live Mode Active:</b> <b>Yes</b> (grub-live semi-persistent)<br>
 <b>Persistent Mode Active:</b> <b>Yes</b> (writable filesystems are mounted)
 <ul>
   <li>Changes to the system should be lost after a reboot, but this is not \
@@ -338,17 +352,17 @@ XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX
 
 {kicksecure_wiki_homepage}/wiki/Live_Mode"""
 
-installing_distribution_text_gui: str = f"""{text_header_gui}<br/>
-<br/>
+installing_distribution_text_gui: str = f"""{text_header_gui}<br>
+<br>
 The system installer is currently installing this operating system."""
 
 installing_distribution_text_cli: str = f"""{text_header_cli}
 
 The system installer is currently installing this operating system."""
 
-persistent_mode_text_gui: str = f"""{text_header_gui}<br/>
-<br/>
-<b>Live Mode Active:</b> No<br/>
+persistent_mode_text_gui: str = f"""{text_header_gui}<br>
+<br>
+<b>Live Mode Active:</b> No<br>
 <b>Persistent Mode Active:</b> <b>Yes</b>
 <ul>
   <li>All changes to the disk will be preserved after a reboot.</li>
@@ -371,15 +385,15 @@ persistent_mode_text_cli: str = f"""{text_header_cli}
 
 {kicksecure_wiki_homepage}/wiki/Persistent_Mode"""
 
-error_live_mode_text_gui: str = f"""{text_header_gui}<br/>
-<br/>
+error_live_mode_text_gui: str = f"""{text_header_gui}<br>
+<br>
 <b><font color="red">ERROR</font></b>: The system's live state cannot be \
-determined!<br/>
-<br/>
+determined!<br>
+<br>
 Technical information: The script \
 <code>/usr/libexec/helper-scripts/live-mode.sh</code> exited with code \
-'XXX_EXIT_CODE_XXX'.<br/>
-<br/>
+'XXX_EXIT_CODE_XXX'.<br>
+<br>
 <code>live-mode.sh</code> output:
 <pre>
 XXX_SCRIPT_OUTPUT_XXX</pre>
@@ -397,15 +411,15 @@ with code 'XXX_EXIT_CODE_XXX'.
 XXX_SCRIPT_OUTPUT_XXX
 Please report this bug!"""
 
-error_gwfl_text_gui: str = f"""{text_header_gui}<br/>
-<br/>
+error_gwfl_text_gui: str = f"""{text_header_gui}<br>
+<br>
 <b><font color="red">ERROR</font></b>: The system's live state cannot be \
-determined!<br/>
-<br/>
+determined!<br>
+<br>
 Technical information: The script \
 <code>/usr/libexec/helper-scripts/get_writable_fs_lists.sh</code> exited \
-with code 'XXX_EXIT_CODE_XXX'.<br/>
-<br/>
+with code 'XXX_EXIT_CODE_XXX'.<br>
+<br>
 <code>get_writable_fs_lists.sh</code> output:
 <pre>
 XXX_SCRIPT_OUTPUT_XXX</pre>
@@ -424,15 +438,15 @@ Technical details: The script
 XXX_SCRIPT_OUTPUT_XXX
 Please report this bug!"""
 
-error_live_mode_invalid_output_text_gui: str = f"""{text_header_gui}<br/>
-<br/>
+error_live_mode_invalid_output_text_gui: str = f"""{text_header_gui}<br>
+<br>
 <b><font color="red">ERROR</font></b>: The system's live state cannot be \
-determined!<br/>
-<br/>
+determined!<br>
+<br>
 Technical information: The script \
 <code>/usr/libexec/helper-scripts/live-mode.sh</code> ran successfully, but \
-its output could not be parsed.<br/>
-<br/>
+its output could not be parsed.<br>
+<br>
 <code>live-mode.sh</code> output:
 <pre>
 XXX_SCRIPT_OUTPUT_XXX</pre>
@@ -450,15 +464,15 @@ successfully, but its output could not be parsed.
 XXX_SCRIPT_OUTPUT_XXX
 Please report this bug!"""
 
-error_gwfl_invalid_output_text_gui: str = f"""{text_header_gui}<br/>
-<br/>
+error_gwfl_invalid_output_text_gui: str = f"""{text_header_gui}<br>
+<br>
 <b><font color="red">ERROR</font></b>: The system's live state cannot be \
-determined!<br/>
-<br/>
+determined!<br>
+<br>
 Technical information: The script \
 <code>/usr/libexec/helper-scripts/get_writable_fs_lists.sh</code> ran \
-successfully, but its output could not be parsed.<br/>
-<br/>
+successfully, but its output could not be parsed.<br>
+<br>
 <code>get_writable_fs_lists.sh</code> output:
 <pre>
 XXX_SCRIPT_OUTPUT_XXX</pre>
@@ -516,6 +530,19 @@ error_live_state_tooltip: str = """ERROR: The system's live state cannot be \
 determined. Click on the icon for more information."""
 
 
+def fill_text(template: str, values: dict[str, str]) -> str:
+    """
+    Replaces all placeholders in one pass. A mount name can contain the text
+    of a placeholder, so inserted values must not be searched again.
+    """
+
+    return re.sub(
+        "|".join(map(re.escape, values)),
+        lambda match: values[match.group()],
+        template,
+    )
+
+
 # pylint: disable=too-few-public-methods
 class LiveTextWindow(QDialog):
     """
@@ -547,6 +574,7 @@ class LiveTextWindow(QDialog):
 
         self.setWindowTitle("Livecheck")
         self.ok_button.setText("OK")
+        self.text.setTextFormat(Qt.TextFormat.RichText)
         self.text.setOpenExternalLinks(True)
         self.text.setTextInteractionFlags(
             Qt.TextInteractionFlag.LinksAccessibleByMouse
@@ -773,13 +801,16 @@ class TrayUi(QObject):
         """
 
         print("INFO: Mount state updated.", file=sys.stderr)
-        print(f"INFO: live_mode_str: '{live_mode_str}'", file=sys.stderr)
         print(
-            f"INFO: live_check_str_one: '{live_check_str_one}'",
+            f"INFO: live_mode_str: '{terminal_text(live_mode_str)}'",
             file=sys.stderr,
         )
         print(
-            f"INFO: live_check_str_two: '{live_check_str_two}'",
+            f"INFO: live_check_str_one: '{terminal_text(live_check_str_one)}'",
+            file=sys.stderr,
+        )
+        print(
+            f"INFO: live_check_str_two: '{terminal_text(live_check_str_two)}'",
             file=sys.stderr,
         )
 
@@ -809,19 +840,19 @@ class TrayUi(QObject):
                         live_check_str_one,
                     )
                 )
-                self.tray_icon.setToolTip(iso_semi_persistent_safe_mode_tooltip)
+                self.tray_icon.setToolTip(
+                    iso_semi_persistent_safe_mode_tooltip
+                )
                 self.tray_icon.setIcon(
                     QIcon(icon_base_path + semi_persistent_safe_mode_icon)
                 )
             case "iso-live-semi-persistent-unsafe":
-                self.active_text = (
-                    iso_semi_persistent_danger_mode_text_gui.replace(
-                        "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX",
-                        live_check_str_one,
-                    ).replace(
-                        "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX",
-                        live_check_str_two,
-                    )
+                self.active_text = fill_text(
+                    iso_semi_persistent_danger_mode_text_gui,
+                    {
+                        "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX": live_check_str_one,
+                        "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX": live_check_str_two,
+                    },
                 )
                 self.tray_icon.setToolTip(
                     iso_semi_persistent_danger_mode_tooltip
@@ -849,12 +880,12 @@ class TrayUi(QObject):
                     QIcon(icon_base_path + semi_persistent_safe_mode_icon)
                 )
             case "grub-live-semi-persistent-unsafe":
-                self.active_text = semi_persistent_danger_mode_text_gui.replace(
-                    "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX",
-                    live_check_str_one,
-                ).replace(
-                    "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX",
-                    live_check_str_two,
+                self.active_text = fill_text(
+                    semi_persistent_danger_mode_text_gui,
+                    {
+                        "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX": live_check_str_one,
+                        "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX": live_check_str_two,
+                    },
                 )
                 self.tray_icon.setToolTip(semi_persistent_danger_mode_tooltip)
                 self.tray_icon.setIcon(
@@ -873,22 +904,26 @@ class TrayUi(QObject):
                     QIcon(icon_base_path + persistent_mode_icon)
                 )
             case "error-live-mode":
-                self.active_text = error_live_mode_text_gui.replace(
-                    "XXX_SCRIPT_OUTPUT_XXX",
-                    live_check_str_one,
-                ).replace(
-                    "XXX_EXIT_CODE_XXX",
-                    live_check_str_two,
+                self.active_text = fill_text(
+                    error_live_mode_text_gui,
+                    {
+                        "XXX_SCRIPT_OUTPUT_XXX": html.escape(
+                            live_check_str_one
+                        ),
+                        "XXX_EXIT_CODE_XXX": live_check_str_two,
+                    },
                 )
                 self.tray_icon.setToolTip(error_live_state_tooltip)
                 self.tray_icon.setIcon(QIcon(icon_base_path + error_icon))
             case "error-get-writable-fs-lists":
-                self.active_text = error_gwfl_text_gui.replace(
-                    "XXX_SCRIPT_OUTPUT_XXX",
-                    live_check_str_one,
-                ).replace(
-                    "XXX_EXIT_CODE_XXX",
-                    live_check_str_two,
+                self.active_text = fill_text(
+                    error_gwfl_text_gui,
+                    {
+                        "XXX_SCRIPT_OUTPUT_XXX": html.escape(
+                            live_check_str_one
+                        ),
+                        "XXX_EXIT_CODE_XXX": live_check_str_two,
+                    },
                 )
                 self.tray_icon.setToolTip(error_live_state_tooltip)
                 self.tray_icon.setIcon(QIcon(icon_base_path + error_icon))
@@ -896,7 +931,7 @@ class TrayUi(QObject):
                 self.active_text = (
                     error_live_mode_invalid_output_text_gui.replace(
                         "XXX_SCRIPT_OUTPUT_XXX",
-                        live_check_str_one,
+                        html.escape(live_check_str_one),
                     )
                 )
                 self.tray_icon.setToolTip(error_live_state_tooltip)
@@ -904,7 +939,7 @@ class TrayUi(QObject):
             case "error-get-writable-fs-lists-invalid-output":
                 self.active_text = error_gwfl_invalid_output_text_gui.replace(
                     "XXX_SCRIPT_OUTPUT_XXX",
-                    live_check_str_one,
+                    html.escape(live_check_str_one),
                 )
                 self.tray_icon.setToolTip(error_live_state_tooltip)
                 self.tray_icon.setIcon(QIcon(icon_base_path + error_icon))
@@ -961,7 +996,9 @@ class MountChecker(QObject):
     mountStateChanged = pyqtSignal(str, str, str)
 
     @staticmethod
-    def get_writable_fs_lists() -> Tuple[int, list[str] | str, list[str] | str]:
+    def get_writable_fs_lists() -> (
+        Tuple[int, list[str] | str, list[str] | str]
+    ):
         """
         Gets a list of writable filesystem mounts on the system, separated
         into "safe" and "unsafe" groups. "Safe" writable filesystems are
@@ -1012,20 +1049,17 @@ class MountChecker(QObject):
         unsafe_writable_fs_list.extend(
             [x for x in writable_fs_lists_str_list[1].split(" ") if x != ""]
         )
-        decode_re: Pattern[str] = re.compile(r"\\\d+")
+        ## The kernel writes special characters as exactly three octal digits. A
+        ## line break (012) stays encoded, so a name cannot add lines. So does a
+        ## backslash (134), so that a name cannot imitate an encoded character.
+        decode_re: Pattern[str] = re.compile(r"\\(?!012|134)([0-7]{3})")
         for wfl_idx, writable_fs_list in enumerate(
             (safe_writable_fs_list, unsafe_writable_fs_list)
         ):
             for wf_idx, writable_fs in enumerate(writable_fs_list):
-                octal_escape_list: list[str] = decode_re.findall(writable_fs)
-                for octal_escape in octal_escape_list:
-                    octal_str: str = octal_escape.strip("\\")
-                    try:
-                        octal_int: int = int(octal_str, 8)
-                    except ValueError:
-                        continue
-                    real_char: str = chr(octal_int)
-                    writable_fs = writable_fs.replace(octal_escape, real_char)
+                writable_fs = decode_re.sub(
+                    lambda match: chr(int(match.group(1), 8)), writable_fs
+                )
                 if wfl_idx == 0:
                     safe_writable_fs_list[wf_idx] = writable_fs
                 elif wfl_idx == 1:
@@ -1119,9 +1153,9 @@ class MountChecker(QObject):
                     danger_fs_str = danger_fs_str.strip("\n")
                 else:
                     for safe_fs in writable_fs_list_data[1]:
-                        safe_fs_str += f"<li>{safe_fs}</li>"
+                        safe_fs_str += f"<li>{html.escape(safe_fs)}</li>"
                     for danger_fs in writable_fs_list_data[2]:
-                        danger_fs_str += f"<li>{danger_fs}</li>"
+                        danger_fs_str += f"<li>{html.escape(danger_fs)}</li>"
                     if safe_fs_str == "":
                         safe_fs_str = "<li>none</li>"
                     if danger_fs_str == "":
@@ -1266,17 +1300,21 @@ def main_cli() -> NoReturn:
             print(
                 iso_semi_persistent_safe_mode_text_cli.replace(
                     "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX",
-                    live_check_str_one,
+                    terminal_text(live_check_str_one),
                 )
             )
         case "iso-live-semi-persistent-unsafe":
             print(
-                iso_semi_persistent_danger_mode_text_cli.replace(
-                    "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX",
-                    live_check_str_one,
-                ).replace(
-                    "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX",
-                    live_check_str_two,
+                fill_text(
+                    iso_semi_persistent_danger_mode_text_cli,
+                    {
+                        "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX": terminal_text(
+                            live_check_str_one
+                        ),
+                        "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX": terminal_text(
+                            live_check_str_two
+                        ),
+                    },
                 )
             )
         case "grub-live":
@@ -1287,17 +1325,21 @@ def main_cli() -> NoReturn:
             print(
                 semi_persistent_safe_mode_text_cli.replace(
                     "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX",
-                    live_check_str_one,
+                    terminal_text(live_check_str_one),
                 )
             )
         case "grub-live-semi-persistent-unsafe":
             print(
-                semi_persistent_danger_mode_text_cli.replace(
-                    "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX",
-                    live_check_str_one,
-                ).replace(
-                    "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX",
-                    live_check_str_two,
+                fill_text(
+                    semi_persistent_danger_mode_text_cli,
+                    {
+                        "XXX_SAFE_WRITABLE_FILESYSTEMS_XXX": terminal_text(
+                            live_check_str_one
+                        ),
+                        "XXX_UNSAFE_WRITABLE_FILESYSTEMS_XXX": terminal_text(
+                            live_check_str_two
+                        ),
+                    },
                 )
             )
         case "installing-distribution":
@@ -1306,36 +1348,40 @@ def main_cli() -> NoReturn:
             print(persistent_mode_text_cli)
         case "error-live-mode":
             print(
-                error_live_mode_text_cli.replace(
-                    "XXX_SCRIPT_OUTPUT_XXX",
-                    live_check_str_one,
-                ).replace(
-                    "XXX_EXIT_CODE_XXX",
-                    live_check_str_two,
+                fill_text(
+                    error_live_mode_text_cli,
+                    {
+                        "XXX_SCRIPT_OUTPUT_XXX": terminal_text(
+                            live_check_str_one
+                        ),
+                        "XXX_EXIT_CODE_XXX": terminal_text(live_check_str_two),
+                    },
                 )
             )
         case "error-get-writable-fs-lists":
             print(
-                error_gwfl_text_cli.replace(
-                    "XXX_SCRIPT_OUTPUT_XXX",
-                    live_check_str_one,
-                ).replace(
-                    "XXX_EXIT_CODE_XXX",
-                    live_check_str_two,
+                fill_text(
+                    error_gwfl_text_cli,
+                    {
+                        "XXX_SCRIPT_OUTPUT_XXX": terminal_text(
+                            live_check_str_one
+                        ),
+                        "XXX_EXIT_CODE_XXX": terminal_text(live_check_str_two),
+                    },
                 )
             )
         case "error-live-mode-invalid-output":
             print(
                 error_live_mode_invalid_output_text_cli.replace(
                     "XXX_SCRIPT_OUTPUT_XXX",
-                    live_check_str_one,
+                    terminal_text(live_check_str_one),
                 )
             )
         case "error-get-writable-fs-lists-invalid-output":
             print(
                 error_gwfl_invalid_output_text_cli.replace(
                     "XXX_SCRIPT_OUTPUT_XXX",
-                    live_check_str_one,
+                    terminal_text(live_check_str_one),
                 )
             )
 

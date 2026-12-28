@@ -14,13 +14,14 @@ import subprocess
 import signal
 import functools
 import traceback
+import html
 from typing import NoReturn
 from types import FrameType
-from PyQt5.QtCore import (
+from PyQt6.QtCore import (
     Qt,
     QTimer,
 )
-from PyQt5.QtWidgets import (
+from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
     QWidget,
@@ -48,8 +49,12 @@ class ErrorWindow(QDialog):
         self.root_layout: QVBoxLayout = QVBoxLayout()
         self.error_label: QLabel = QLabel()
         self.error_label.setWordWrap(True)
+        # Qt 6.14 flips the QLabel default AutoText -> PlainText; error_text is
+        # HTML (<br>, <pre>), so declare RichText explicitly.
+        self.error_label.setTextFormat(Qt.TextFormat.RichText)
         self.error_label.setTextInteractionFlags(
-            Qt.LinksAccessibleByMouse | Qt.TextSelectableByMouse
+            Qt.TextInteractionFlag.LinksAccessibleByMouse
+            | Qt.TextInteractionFlag.TextSelectableByMouse
         )
         self.error_label.setText(error_text)
         self.button_layout: QHBoxLayout = QHBoxLayout()
@@ -84,12 +89,12 @@ class BacklightToolWindow(QDialog):
                 "<br>"
                 "Please report this bug!"
             )
-            self.error_window.exec_()
+            self.error_window.exec()
             sys.exit(1)
 
         self.bright_int = bright_int
 
-        self.setWindowFlags(Qt.Window)
+        self.setWindowFlags(Qt.WindowType.Window)
 
         self.resize(500, 200)
         self.setWindowTitle("Backlight Tool")
@@ -108,7 +113,7 @@ class BacklightToolWindow(QDialog):
         self.brightness_slider.setMaximum(100)
         self.brightness_slider.setSingleStep(1)
         self.brightness_slider.setPageStep(5)
-        self.brightness_slider.setOrientation(Qt.Horizontal)
+        self.brightness_slider.setOrientation(Qt.Orientation.Horizontal)
         self.brightness_slider.setValue(self.bright_int)
         self.reset_button: QPushButton = QPushButton()
         self.reset_button.setText("Reset")
@@ -186,9 +191,9 @@ class BacklightToolWindow(QDialog):
                 "Please report this bug!<br>"
                 "<br>"
                 "Error details:<br>"
-                f"<pre>{traceback.format_exc()}</pre>"
+                f"<pre>{html.escape(traceback.format_exc())}</pre>"
             )
-            error_window.exec_()
+            error_window.exec()
             sys.exit(1)
 
         if set_bright_proc.returncode != 0:
@@ -200,10 +205,10 @@ class BacklightToolWindow(QDialog):
                 "Please report this bug!<br>"
                 "<br>"
                 "Output from 'backlight-tool-dist-agent':<br>"
-                f"<pre>{set_bright_proc.stdout}"
-                f"{set_bright_proc.stderr}</pre>"
+                f"<pre>{html.escape(set_bright_proc.stdout)}"
+                f"{html.escape(set_bright_proc.stderr)}</pre>"
             )
-            error_window.exec_()
+            error_window.exec()
             sys.exit(1)
 
         self.bright_int = self.brightness_slider.value()
@@ -253,9 +258,9 @@ def main() -> NoReturn:
             "Please report this bug!<br>"
             "<br>"
             "Error details:<br>"
-            f"<pre>{traceback.format_exc()}</pre>"
+            f"<pre>{html.escape(traceback.format_exc())}</pre>"
         )
-        error_window.exec_()
+        error_window.exec()
         sys.exit(1)
 
     if current_bright_proc.returncode != 0:
@@ -267,10 +272,10 @@ def main() -> NoReturn:
             "'privleap' groups.<br>"
             "<br>"
             "Output from 'backlight-tool-dist-agent':<br>"
-            f"<pre>{current_bright_proc.stdout}"
-            f"{current_bright_proc.stderr}</pre>"
+            f"<pre>{html.escape(current_bright_proc.stdout)}"
+            f"{html.escape(current_bright_proc.stderr)}</pre>"
         )
-        error_window.exec_()
+        error_window.exec()
         sys.exit(1)
 
     current_bright_str: str = current_bright_proc.stdout.strip()
@@ -280,16 +285,16 @@ def main() -> NoReturn:
     except Exception:
         error_window = ErrorWindow(
             "The system reported an invalid brightness value of "
-            f"'{current_bright_str}'!<br>"
+            f"'{html.escape(current_bright_str)}'!<br>"
             "<br>"
             "Please report this bug!"
         )
-        error_window.exec_()
+        error_window.exec()
         sys.exit(1)
 
     window = BacklightToolWindow(current_bright_int)
     window.show()
-    app.exec_()
+    app.exec()
     sys.exit(0)
 
 

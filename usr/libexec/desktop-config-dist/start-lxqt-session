@@ -45,8 +45,12 @@ fi
 ## terminated during a reboot though, and if it exists at startup, it will
 ## break theming badly (desktop turns black, icons end up shifted up, default
 ## terminal becomes xterm).
+##
+## A failed cleanup only warns, here and below. An unwritable home directory must
+## not prevent the login.
 if test -f "${HOME}/.config/pcmanfm-qt/lxqt/settings.conf.lock"; then
-  safe-rm --force -- "${HOME}/.config/pcmanfm-qt/lxqt/settings.conf.lock"
+  safe-rm --force -- "${HOME}/.config/pcmanfm-qt/lxqt/settings.conf.lock" ||
+    printf '%s\n' "WARNING: Cannot remove stale pcmanfm-qt lock file." >&2
 fi
 
 ## If the user is already in a situation where pcmanfm-qt is broken, we need
@@ -89,7 +93,7 @@ for _ in 1; do
   bail_on_config_reset='false'
 
   for check_config_line in "${pcmanfm_qt_check_config_lines[@]}"; do
-    if ! grep --quiet --ignore-case --fixed-strings -- "^${check_config_line}\$" <<< "${pcmanfm_qt_settings_conf_contents}" ; then
+    if ! grep --quiet --ignore-case --line-regexp --fixed-strings -- "${check_config_line}" <<< "${pcmanfm_qt_settings_conf_contents}" ; then
       bail_on_config_reset='true'
       break
     fi
@@ -99,7 +103,7 @@ for _ in 1; do
   fi
 
   for check_config_line in "${lxqt_panel_check_config_lines[@]}"; do
-    if ! grep --quiet --ignore-case --fixed-strings -- "^${check_config_line}\$" <<< "${lxqt_panel_conf_contents}" ; then
+    if ! grep --quiet --ignore-case --line-regexp --fixed-strings -- "${check_config_line}" <<< "${lxqt_panel_conf_contents}" ; then
       bail_on_config_reset='true'
       break
     fi
@@ -108,7 +112,8 @@ for _ in 1; do
     break
   fi
 
-  safe-rm --recursive --force -- "${HOME}/.config/pcmanfm-qt/lxqt"
+  safe-rm --recursive --force -- "${HOME}/.config/pcmanfm-qt/lxqt" ||
+    printf '%s\n' "WARNING: Cannot reset broken pcmanfm-qt configuration." >&2
 done
 
 ## An empty `~/.config/pcmanfm-qt/lxqt` directory will also cause a black
@@ -118,7 +123,8 @@ done
 ## profiles. `lxqt` is only one profile. Therefore we likely do not need to
 ## remove an empty `~/.config/pcmanfm-qt` directory.
 if [ -d "${HOME}/.config/pcmanfm-qt/lxqt" ]; then
-  rmdir --ignore-fail-on-non-empty -- "${HOME}/.config/pcmanfm-qt/lxqt"
+  rmdir --ignore-fail-on-non-empty -- "${HOME}/.config/pcmanfm-qt/lxqt" ||
+    printf '%s\n' "WARNING: Cannot remove empty pcmanfm-qt configuration directory." >&2
 fi
 
 do_once_dir="${HOME}/.local/share/kicksecure/do_once"

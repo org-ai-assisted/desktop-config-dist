@@ -20,9 +20,9 @@ source "${HELPER_SCRIPTS_PATH:-}"/usr/libexec/helper-scripts/boot-session-detect
 TITLE='Apply display configuration (restart kanshi)'
 MSG=''
 
-if [ -z "${HOME}" ]; then
+if [ -z "${HOME:-}" ]; then
   MSG="<p>The <code>\$HOME</code> environment variable is not set!</p>"
-  /usr/libexec/msgcollector/generic_gui_message.py error "${TITLE}" "${MSG}" '' ok
+  "${MSGCOLLECTOR_PATH:-}"/usr/libexec/msgcollector/generic_gui_message.py error "${TITLE}" "${MSG}" '' ok
   exit 1
 fi
 
@@ -35,6 +35,7 @@ show_restart_diagnostic() {
   if [ -z "${systemctl_status_output}" ]; then
     systemctl_status_output='no output'
   fi
+  systemctl_status_output="$(printf '%s\n' "${systemctl_status_output}" | sanitize-string --no-block -- nolimit)"
 
   MSG="<p>An error occurred while applying the display configuration!<br>
 <br>
@@ -59,7 +60,7 @@ Output from <code>systemctl --no-pager --full --user status kanshi.service</code
 <pre>
 ${systemctl_status_output}
 </pre>"
-  /usr/libexec/msgcollector/generic_gui_message.py error "${TITLE}" "${MSG}" '' ok
+  "${MSGCOLLECTOR_PATH:-}"/usr/libexec/msgcollector/generic_gui_message.py error "${TITLE}" "${MSG}" '' ok
 }
 
 if ! systemctl --user restart kanshi.service >/dev/null 2>&1; then
@@ -77,5 +78,5 @@ if ! systemctl --user is-active kanshi.service >/dev/null 2>&1; then
 fi
 
 MSG="<p>The display configuration has been applied successfully.</p>"
-/usr/libexec/msgcollector/generic_gui_message.py info "${TITLE}" "${MSG}" '' ok
+"${MSGCOLLECTOR_PATH:-}"/usr/libexec/msgcollector/generic_gui_message.py info "${TITLE}" "${MSG}" '' ok
 exit 0

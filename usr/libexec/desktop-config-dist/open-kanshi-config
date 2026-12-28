@@ -7,6 +7,10 @@ set -o errexit
 set -o nounset
 set -o errtrace
 set -o pipefail
+shopt -s inherit_errexit
+shopt -s shift_verbose
+## style-ok: R-010 - LC_ALL is not set, because the text editor started below
+## inherits the environment.
 
 TITLE='Open display configuration file (kanshi)'
 MSG=''
@@ -17,7 +21,7 @@ if [ -z "${HOME}" ]; then
   exit 1
 fi
 
-kanshi_config_dir="$HOME/.config/kanshi"
+kanshi_config_dir="${HOME}/.config/kanshi"
 kanshi_config_file="${kanshi_config_dir}/config"
 
 if ! [ -e "${kanshi_config_dir}" ]; then
@@ -66,7 +70,7 @@ if [ -z "${plain_text_handler}" ]; then
   exit 1
 elif ! [ -f "/usr/share/applications/${plain_text_handler}" ]; then
   MSG="\
-<p>The file <code>${plain_text_handler}</code> could not be found under <code>/usr/share/applications</code>! Please manually open the file <code>${kanshi_config_file}</code> in a text editor to adjust the display configuration."
+<p>The file <code>$(sanitize-string -- 255 "${plain_text_handler}")</code> could not be found under <code>/usr/share/applications</code>! Please manually open the file <code>${kanshi_config_file}</code> in a text editor to adjust the display configuration."
   /usr/libexec/msgcollector/generic_gui_message.py error "${TITLE}" "${MSG}" '' ok
   exit 1
 fi
