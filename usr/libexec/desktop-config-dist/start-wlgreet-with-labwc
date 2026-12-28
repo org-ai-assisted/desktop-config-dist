@@ -11,9 +11,21 @@ shopt -s inherit_errexit
 shopt -s shift_verbose
 export LC_ALL=C
 
-## wlgreet asks for a pointer unconditionally, and the compositor disconnects it
-## if the seat never had one (no mouse attached). A short-lived virtual pointer
-## is enough.
+## Without a mouse, the compositor disconnects wlgreet. A short-lived virtual pointer
+## is enough to prevent that.
+##
+## wlgreet (0.5.0) asks every seat for a pointer, without checking that it has one:
+## "let pointer = seat.get_pointer();"
+## -- https://git.sr.ht/~kennylevinsen/wlgreet/tree/e4a7d1ff7f91bc28794e2420c7651a8e296c6509/item/src/app.rs#L487
+##
+## The Wayland protocol forbids that:
+## "It is a protocol violation to issue this request on a seat that has
+## never had the pointer capability."
+## -- https://gitlab.freedesktop.org/wayland/wayland/-/blob/f2ecaa61a3a82944ae069de5413104ab7ba2109f/protocol/wayland.xml#L2068
+##
+## wldash, by the same author, does check:
+## "if capabilities.contains(wl_seat::Capability::Pointer) {"
+## -- https://github.com/kennylevinsen/wldash/blob/b49b9e97640e8ac9abc08db94a248eb5be46bff6/src/state.rs#L348
 wlrctl pointer move 0 0 >/dev/null 2>/dev/null || true
 /usr/sbin/wlgreet >/dev/null 2>/dev/null || true
 labwc --exit >/dev/null 2>/dev/null
