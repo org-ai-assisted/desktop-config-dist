@@ -35,8 +35,15 @@ export LC_ALL=C
 ##
 ## An unrecognized pointer device only leads to an unneeded virtual pointer. A
 ## touchscreen must not be added here: labwc does not count it as a pointer.
+##
+## Devices are separated by an empty line. labwc uses the event devices, except
+## those that libinput is told to ignore.
 device_list="$(udevadm info --export-db 2>/dev/null)" || true
-if ! grep --quiet --extended-regexp '^E: ID_INPUT_(MOUSE|TOUCHPAD|POINTINGSTICK)=1$' <<< "${device_list}"; then
+if ! awk -v RS='' '
+  /\nN: input\/event/ && /\nE: ID_INPUT_(MOUSE|TOUCHPAD|POINTINGSTICK)=1(\n|$)/ &&
+    !/\nE: LIBINPUT_IGNORE_DEVICE=1(\n|$)/ { found = 1 }
+  END { exit !found }
+' <<< "${device_list}"; then
   wlrctl pointer move 0 0 >/dev/null 2>/dev/null || true
 fi
 /usr/sbin/wlgreet >/dev/null 2>/dev/null || true
